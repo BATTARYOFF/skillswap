@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillSwap — Обмен умениями без денег</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f111a;
+        }
+        
+        .heading-font {
+            font-family: 'Unbounded', sans-serif;
+        }
+
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e2235;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6366f1;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0f111a',
+                        cardBg: '#1a1d2e',
+                        accentPurp: '#6366f1',
+                        accentNeon: '#10b981',
+                        accentOrange: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col pb-16 md:pb-0">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-darkBg/90 backdrop-blur-md border-b border-slate-800 px-4 py-4">
+        <div class="max-w-6xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-indigo-600 to-emerald-500 p-2.5 rounded-2xl shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="refresh-cw" class="w-6 h-6 text-white animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="heading-font text-lg md:text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-400 via-purple-400 to-emerald-400 bg-clip-text text-transparent">
+                        SkillSwap
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Валюта — твои умения!</p>
+                </div>
+            </div>
+
+            <!-- Статистика / Игровая панель -->
+            <div class="flex items-center gap-4">
+                <div class="bg-slate-800/80 rounded-xl px-3 py-1.5 flex items-center gap-2 border border-slate-700/50">
+                    <i data-lucide="award" class="w-4.5 h-4.5 text-amber-400"></i>
+                    <span class="text-xs font-bold text-amber-400">240 XP</span>
+                </div>
+                <button onclick="openModal('addCardModal')" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-slate-950 font-bold px-4 py-2 rounded-xl flex items-center gap-2 text-sm">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Добавить скилл</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main class="max-w-6xl mx-auto px-4 py-6 flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- ЛЕВАЯ КОЛОНКА: Навигация и фильтры (на десктопе) -->
+        <aside class="lg:col-span-3 space-y-6 hidden lg:block">
+            <!-- Профиль быстрый -->
+            <div class="bg-cardBg rounded-2xl p-5 border border-slate-800">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-bold text-lg border-2 border-indigo-400">
+                        Я
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-100">Ты (Никнейм)</h4>
+                        <p class="text-xs text-slate-400">Новичок в бартере</p>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="flex justify-between text-xs text-slate-400">
+                        <span>Прогресс до уровня 2</span>
+                        <span>60%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                        <div class="bg-indigo-500 h-full w-3/5 rounded-full"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Меню разделов -->
+            <div class="bg-cardBg rounded-2xl p-4 border border-slate-800 space-y-1">
+                <button onclick="switchTab('feed')" id="btnTabFeed" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm transition">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    <span>Лента умений</span>
+                </button>
+                <button onclick="switchTab('myCards')" id="btnTabMyCards" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold text-sm transition">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Мои карточки (<span id="myCardsCount">0</span>)</span>
+                </button>
+                <button onclick="switchTab('chats')" id="btnTabChats" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold text-sm transition">
+                    <i data-lucide="message-square" class="w-4 h-4"></i>
+                    <span>Чаты и сделки</span>
+                </button>
+            </div>
+
+            <!-- Статистика платформы -->
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800/50 rounded-2xl p-5 border border-slate-800 space-y-3">
+                <h5 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Тренды недели</h5>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-300">#МонтажCapCut</span>
+                        <span class="text-emerald-400 text-xs font-semibold">🔥 Топ 1</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-300">#МатематикаОГЭ</span>
+                        <span class="text-indigo-400 text-xs font-semibold">⚡ Растет</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-300">#Английский</span>
+                        <span class="text-slate-400 text-xs">💬 12 обменов</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ПРАВАЯ (ОСНОВНАЯ) ЧАСТЬ: Ленты / Списки -->
+        <section class="lg:col-span-9 space-y-6">
+            
+            <!-- ВКЛАДКА "ЛЕНТА" -->
+            <div id="tabFeedContent" class="space-y-6">
+                <!-- Поиск и фильтры -->
+                <div class="bg-cardBg p-4 rounded-2xl border border-slate-800 space-y-4">
+                    <!-- Поисковая строка -->
+                    <div class="relative">
+                        <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                        <input type="text" id="searchInput" oninput="filterCards()" placeholder="Ищешь CapCut, фингерборд или матешу? Введи сюда..." class="w-full bg-slate-900 border border-slate-700/60 rounded-xl py-3 pl-12 pr-4 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors">
+                    </div>
+
+                    <!-- Фильтры категорий (Горизонтальный скролл) -->
+                    <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                        <button onclick="filterCategory('all')" class="category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-indigo-600 text-white transition">
+                            ⚡ Все подряд
+                        </button>
+                        <button onclick="filterCategory('Учёба')" class="category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-400 hover:text-white transition">
+                            📚 Учёба / ОГЭ
+                        </button>
+                        <button onclick="filterCategory('Видео')" class="category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-400 hover:text-white transition">
+                            🎬 Видео и Фото
+                        </button>
+                        <button onclick="filterCategory('Спорт')" class="category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-400 hover:text-white transition">
+                            🛹 Спорт / Стрит
+                        </button>
+                        <button onclick="filterCategory('Дизайн')" class="category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-400 hover:text-white transition">
+                            🎨 Дизайн и Арт
+                        </button>
+                        <button onclick="filterCategory('IT')" class="category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-400 hover:text-white transition">
+                            💻 Гейминг / IT
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Сетка карточек -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h2 class="heading-font text-lg font-semibold tracking-tight text-slate-200">Скилл-бартер рядом с тобой</h2>
+                        <span id="activeCardsCount" class="text-xs text-slate-400">Найдено: 5 карточек</span>
+                    </div>
+
+                    <!-- Контейнер для карточек -->
+                    <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Сюда динамически рендерятся карточки -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА "МОИ КАРТОЧКИ" -->
+            <div id="tabMyCardsContent" class="space-y-6 hidden">
+                <div class="bg-cardBg p-6 rounded-2xl border border-slate-800 text-center space-y-4">
+                    <h3 class="heading-font text-xl font-bold text-slate-200">Твои объявления о бартере</h3>
+                    <p class="text-slate-400 text-sm max-w-md mx-auto">Здесь отображаются твои навыки, которые ты предлагаешь миру. Создавай новые карточки, чтобы привлечь больше предложений!</p>
+                </div>
+                <div id="myCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Сюда рендерятся только карточки пользователя -->
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА "ЧАТЫ И СДЕЛКИ" -->
+            <div id="tabChatsContent" class="space-y-6 hidden">
+                <div class="bg-cardBg rounded-2xl border border-slate-800 overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[500px]">
+                    <!-- Список чатов -->
+                    <div class="md:col-span-4 border-r border-slate-800 p-4 space-y-3 bg-slate-900/40">
+                        <h4 class="font-bold text-sm text-slate-400 uppercase tracking-wider mb-2">Активные диалоги</h4>
+                        <div id="chatUsersList" class="space-y-2">
+                            <!-- Пользователи чата появятся здесь -->
+                        </div>
+                    </div>
+
+                    <!-- Окно переписки -->
+                    <div class="md:col-span-8 flex flex-col justify-between bg-cardBg/30">
+                        <!-- Заголовок чата -->
+                        <div class="p-4 border-b border-slate-800 flex items-center justify-between" id="chatHeader">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center font-bold" id="chatHeaderAvatar">
+                                    💬
+                                </div>
+                                <div>
+                                    <h5 class="font-bold text-slate-200" id="chatHeaderName">Выберите чат</h5>
+                                    <p class="text-xs text-slate-400" id="chatHeaderStatus">для начала обсуждения бартера</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Сообщения -->
+                        <div class="p-4 flex-grow overflow-y-auto space-y-4 max-h-[350px] min-h-[250px]" id="chatMessagesContainer">
+                            <div class="text-center text-slate-500 text-sm py-12">
+                                Выберите пользователя слева, чтобы предложить обмен!
+                            </div>
+                        </div>
+
+                        <!-- Панель отправки -->
+                        <div class="p-4 border-t border-slate-800 bg-slate-900/20">
+                            <form id="sendMessageForm" onsubmit="handleSendMessage(event)" class="flex gap-2">
+                                <input type="text" id="messageInput" disabled placeholder="Написать сообщение..." class="flex-grow bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-slate-200 text-sm focus:outline-none focus:border-indigo-500 disabled:opacity-50">
+                                <button type="submit" id="sendMessageBtn" disabled class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white p-2.5 rounded-xl transition disabled:opacity-50">
+                                    <i data-lucide="send" class="w-5 h-5"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- МОБИЛЬНОЕ МЕНЮ (НИЖНИЙ НАВБАР) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-darkBg/95 backdrop-blur-md border-t border-slate-800 px-6 py-2 flex justify-around items-center lg:hidden">
+        <button onclick="switchTab('feed')" id="mobileBtnTabFeed" class="flex flex-col items-center gap-1 text-indigo-500">
+            <i data-lucide="layout-grid" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Лента</span>
+        </button>
+        <button onclick="switchTab('myCards')" id="mobileBtnTabMyCards" class="flex flex-col items-center gap-1 text-slate-400">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Мои скиллы</span>
+        </button>
+        <button onclick="switchTab('chats')" id="mobileBtnTabChats" class="flex flex-col items-center gap-1 text-slate-400 relative">
+            <i data-lucide="message-square" class="w-5 h-5"></i>
+            <span class="text-[10px] font-medium">Чаты</span>
+            <span id="mobileChatBadge" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[8px] px-1 rounded-full hidden">1</span>
+        </button>
+    </nav>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ КАРТОЧКИ -->
+    <div id="addCardModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-cardBg border border-slate-800 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in duration-200">
+            <!-- Шапка модалки -->
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="heading-font text-base font-bold text-slate-200">Новая карточка обмена</h3>
+                <button onclick="closeModal('addCardModal')" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Форма -->
+            <form onsubmit="handleCreateCard(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Твое Имя / Никнейм</label>
+                    <input type="text" id="formName" required placeholder="Например: Вадим, 16 лет" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:border-indigo-500 text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Категория навыка</label>
+                        <select id="formCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-200 focus:outline-none focus:border-indigo-500 text-sm">
+                            <option value="Учёба">📚 Учёба</option>
+                            <option value="Видео">🎬 Видео / Фото</option>
+                            <option value="Спорт">🛹 Спорт</option>
+                            <option value="Дизайн">🎨 Дизайн</option>
+                            <option value="IT">💻 IT / Игры</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Контакт для связи</label>
+                        <input type="text" id="formContact" required placeholder="TG: @vadim_dev" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-emerald-400 uppercase tracking-wider mb-1">💪 Могу научить / сделать:</label>
+                    <input type="text" id="formCanDo" required placeholder="Например: Монтировать видео в CapCut" class="w-full bg-slate-900 border border-emerald-500/50 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:border-emerald-500 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-indigo-400 uppercase tracking-wider mb-1">🎯 Взамен ищу / хочу:</label>
+                    <input type="text" id="formWants" required placeholder="Например: Научиться трюкам на фингере" class="w-full bg-slate-900 border border-indigo-500/50 rounded-xl px-4 py-2.5 text-slate-200 focus:outline-none focus:border-indigo-500 text-sm">
+                </div>
+
+                <div class="bg-indigo-950/40 p-3 rounded-xl border border-indigo-900/50 flex gap-3">
+                    <i data-lucide="info" class="w-5 h-5 text-indigo-400 shrink-0"></i>
+                    <p class="text-[11px] text-indigo-300 leading-relaxed">
+                        Никаких денег! Твое объявление увидят другие подростки, которые готовы обменять свои знания на твои.
+                    </p>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 transition py-3 rounded-xl font-bold text-white text-sm mt-2">
+                    Опубликовать бесплатно
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- УВЕДОМЛЕНИЯ -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+    <script>
+        // Инициализация Lucide иконок
+        lucide.createIcons();
+
+        // БАЗА ДАННЫХ (В оперативной памяти)
+        let skillsDatabase = [
+            {
+                id: 1,
+                name: "Алекс",
+                age: 16,
+                can_do: "Монтировать видео в CapCut и Premiere Pro",
+                wants: "Физику за 10 класс (подтянуть темы механики)",
+                category: "Видео",
+                contact: "@alex_capcut",
+                avatar: "🥑",
+                isCustom: false,
+                likes: 12
+            },
+            {
+                id: 2,
+                name: "Маша",
+                age: 15,
+                can_do: "Объяснить сложную матешу и ОГЭ тригонометрию",
+                wants: "Научиться играть простые аккорды на гитаре",
+                category: "Учёба",
+                contact: "@masha_math",
+                avatar: "👾",
+                isCustom: false,
+                likes: 8
+            },
+            {
+                id: 3,
+                name: "Дима",
+                age: 17,
+                can_do: "Крутые трюки на фингерборде (базовые + флипы)",
+                wants: "Монтаж коротких Reels / Shorts",
+                category: "Спорт",
+                contact: "@dima_fb",
+                avatar: "🛹",
+                isCustom: false,
+                likes: 19
+            },
+            {
+                id: 4,
+                name: "Соня",
+                age: 16,
+                can_do: "Нарисовать аватарку или стикеры в Procreate",
+                wants: "Разговорный английский (просто поболтать)",
+                category: "Дизайн",
+                contact: "@sonya_art",
+                avatar: "🎨",
+                isCustom: false,
+                likes: 15
+            },
+            {
+                id: 5,
+                name: "Кирилл",
+                age: 15,
+                can_do: "Настроить Discord сервер с ботами или Minecraft",
+                wants: "Сделать красивую школьную презентацию",
+                category: "IT",
+                contact: "@kirill_tech",
+                avatar: "💻",
+                isCustom: false,
+                likes: 6
+            }
+        ];
+
+        // Мок-сообщения для симуляции ответов
+        const botAnswers = {
+            1: "Привет! Классное предложение. Я могу смонтировать тебе ролик со спецэффектами в CapCut, а ты поможешь мне разобраться с силами в физике? Давай спишемся в телеге!",
+            2: "Привет! О, я как раз ищу того, кто объяснит мне математику, а то завал. Гитаре научу запросто, у меня есть классный разбор! Когда спишемся?",
+            3: "Йоу! Давай сделаем бартер. Я сниму видосы как делать Олли и Кикфлип, а ты мне наложишь крутые переходы и музыку. Погнали?",
+            4: "Привет! С удовольствием нарисую тебе сочный аватар взамен на спикинг-практику по английскому. С чего начнем?",
+            5: "Привет! Сделать презентацию — без проблем, я в этом шарю. А я тебе настрою Discord со всеми правами ролей и плагинами. Пиши!"
+        };
+
+        // База данных чатов
+        let chatsDatabase = [];
+        let activeChatId = null;
+
+        // Фильтры по умолчанию
+        let currentFilterCategory = 'all';
+        let currentSearchQuery = '';
+
+        // Инициализация при старте
+        window.addEventListener('DOMContentLoaded', () => {
+            renderCards();
+            updateCountBadges();
+        });
+
+        // ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+        function switchTab(tabId) {
+            // Контент
+            document.getElementById('tabFeedContent').classList.add('hidden');
+            document.getElementById('tabMyCardsContent').classList.add('hidden');
+            document.getElementById('tabChatsContent').classList.add('hidden');
+
+            // Кнопки десктоп
+            document.getElementById('btnTabFeed').className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold text-sm transition";
+            document.getElementById('btnTabMyCards').className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold text-sm transition";
+            document.getElementById('btnTabChats').className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 font-semibold text-sm transition";
+
+            // Кнопки мобильный
+            document.getElementById('mobileBtnTabFeed').className = "flex flex-col items-center gap-1 text-slate-400";
+            document.getElementById('mobileBtnTabMyCards').className = "flex flex-col items-center gap-1 text-slate-400";
+            document.getElementById('mobileBtnTabChats').className = "flex flex-col items-center gap-1 text-slate-400 relative";
+
+            if (tabId === 'feed') {
+                document.getElementById('tabFeedContent').classList.remove('hidden');
+                document.getElementById('btnTabFeed').className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm transition";
+                document.getElementById('mobileBtnTabFeed').className = "flex flex-col items-center gap-1 text-indigo-500";
+            } else if (tabId === 'myCards') {
+                document.getElementById('tabMyCardsContent').classList.remove('hidden');
+                document.getElementById('btnTabMyCards').className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm transition";
+                document.getElementById('mobileBtnTabMyCards').className = "flex flex-col items-center gap-1 text-indigo-500";
+                renderMyCards();
+            } else if (tabId === 'chats') {
+                document.getElementById('tabChatsContent').classList.remove('hidden');
+                document.getElementById('btnTabChats').className = "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm transition";
+                document.getElementById('mobileBtnTabChats').className = "flex flex-col items-center gap-1 text-indigo-500 relative";
+                renderChatsList();
+            }
+        }
+
+        // МОДАЛЬНЫЕ ОКНА
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // ОТПРАВКА НОВОЙ КАРТОЧКИ
+        function handleCreateCard(event) {
+            event.preventDefault();
+            
+            const name = document.getElementById('formName').value;
+            const category = document.getElementById('formCategory').value;
+            const contact = document.getElementById('formContact').value;
+            const canDo = document.getElementById('formCanDo').value;
+            const wants = document.getElementById('formWants').value;
+
+            const avatars = ["🦄", "🦊", "🐼", "🦁", "🦖", "🐨", "🚀", "🎸"];
+            const randomAvatar = avatars[Math.floor(Math.random() * avatars.length)];
+
+            const newCard = {
+                id: Date.now(),
+                name: name,
+                age: 14 + Math.floor(Math.random() * 5), // рандомный подростковый возраст
+                can_do: canDo,
+                wants: wants,
+                category: category,
+                contact: contact,
+                avatar: randomAvatar,
+                isCustom: true,
+                likes: 0
+            };
+
+            skillsDatabase.unshift(newCard);
+            
+            // Сброс формы и закрытие модалки
+            event.target.reset();
+            closeModal('addCardModal');
+            
+            // Перерендер
+            renderCards();
+            updateCountBadges();
+            showToast("Карточка успешно опубликована! 🚀");
+
+            // Игровая награда за активность
+            showToast("+50 XP за публикацию скилла! 🎉");
+        }
+
+        // ОТОБРАЖЕНИЕ КАРТОЧЕК В ЛЕНТЕ
+        function renderCards() {
+            const grid = document.getElementById('cardsGrid');
+            grid.innerHTML = '';
+
+            let filtered = skillsDatabase;
+
+            // Фильтр по категории
+            if (currentFilterCategory !== 'all') {
+                filtered = filtered.filter(item => item.category === currentFilterCategory);
+            }
+
+            // Фильтр по поиску
+            if (currentSearchQuery.trim() !== '') {
+                const query = currentSearchQuery.toLowerCase();
+                filtered = filtered.filter(item => 
+                    item.name.toLowerCase().includes(query) ||
+                    item.can_do.toLowerCase().includes(query) ||
+                    item.wants.toLowerCase().includes(query)
+                );
+            }
+
+            // Обновление счетчика найденных
+            document.getElementById('activeCardsCount').innerText = `Найдено: ${filtered.length} карточек`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-2 py-12 text-center text-slate-500">
+                        <i data-lucide="frown" class="w-12 h-12 mx-auto mb-3 text-slate-600"></i>
+                        <p class="font-semibold text-lg text-slate-400">Ничего не найдено</p>
+                        <p class="text-xs">Попробуй изменить запрос или категорию поиска!</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            filtered.forEach(card => {
+                const isMyCard = card.isCustom;
+                const cardEl = document.createElement('div');
+                cardEl.className = "bg-cardBg border border-slate-800 rounded-2xl p-5 hover:border-slate-700 hover:shadow-xl transition-all flex flex-col justify-between space-y-4 group relative overflow-hidden";
+                
+                // Декоративный легкий светящийся градиент
+                const gradColor = card.category === 'Учёба' ? 'from-blue-500/10' :
+                                  card.category === 'Видео' ? 'from-emerald-500/10' :
+                                  card.category === 'Спорт' ? 'from-orange-500/10' :
+                                  card.category === 'Дизайн' ? 'from-pink-500/10' : 'from-purple-500/10';
+
+                cardEl.innerHTML = `
+                    <div class="absolute inset-0 bg-gradient-to-br ${gradColor} to-transparent opacity-50 pointer-events-none"></div>
+                    <div class="relative space-y-3">
+                        <!-- Хедер карточки -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center text-xl border border-slate-800">
+                                    ${card.avatar}
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-slate-100 flex items-center gap-1.5 text-sm">
+                                        ${card.name} 
+                                        <span class="text-xs font-normal text-slate-400">(${card.age} лет)</span>
+                                    </h4>
+                                    <span class="inline-block bg-slate-800/80 text-[10px] font-bold px-2 py-0.5 rounded-full text-slate-400 mt-0.5 border border-slate-700/50">
+                                        ${card.category}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <!-- Лайки -->
+                            <button onclick="likeCard(${card.id}, event)" class="flex items-center gap-1 text-xs text-slate-400 hover:text-rose-400 transition bg-slate-900/40 px-2 py-1 rounded-full border border-slate-800">
+                                <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                                <span>${card.likes}</span>
+                            </button>
+                        </div>
+
+                        <!-- Скиллы -->
+                        <div class="space-y-2">
+                            <div class="bg-emerald-950/20 border border-emerald-900/30 rounded-xl p-2.5">
+                                <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">💪 Могу предложить:</p>
+                                <p class="text-xs text-slate-200 font-medium mt-0.5">${card.can_do}</p>
+                            </div>
+                            <div class="bg-indigo-950/20 border border-indigo-900/30 rounded-xl p-2.5">
+                                <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">🎯 Взамен ищу:</p>
+                                <p class="text-xs text-slate-200 font-medium mt-0.5">${card.wants}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Действие -->
+                    <div class="relative flex items-center justify-between pt-2">
+                        <span class="text-[10px] text-slate-500">Связь: <b>${card.contact}</b></span>
+                        ${isMyCard ? `
+                            <button onclick="deleteCard(${card.id}, event)" class="bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 p-2 rounded-xl transition border border-rose-900/40" title="Удалить карточку">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        ` : `
+                            <button onclick="startBarterProposal(${card.id})" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 transition">
+                                <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i>
+                                <span>Предложить бартер</span>
+                            </button>
+                        `}
+                    </div>
+                `;
+                grid.appendChild(cardEl);
+            });
+            lucide.createIcons();
+        }
+
+        // ОТОБРАЖЕНИЕ "МОИ КАРТОЧКИ"
+        function renderMyCards() {
+            const grid = document.getElementById('myCardsGrid');
+            grid.innerHTML = '';
+
+            const myCards = skillsDatabase.filter(item => item.isCustom);
+
+            if (myCards.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-2 py-12 text-center text-slate-500">
+                        <i data-lucide="plus-circle" class="w-12 h-12 mx-auto mb-3 text-slate-600"></i>
+                        <p class="font-semibold text-lg text-slate-400">Вы пока не добавили ни одного скилла</p>
+                        <p class="text-xs mb-4">Добавьте то, что вы умеете делать, и предложите обмен!</p>
+                        <button onclick="openModal('addCardModal')" class="mx-auto bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-4 py-2 rounded-xl flex items-center gap-2 text-sm">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Добавить свой скилл</span>
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            myCards.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = "bg-cardBg border border-indigo-900/40 rounded-2xl p-5 relative overflow-hidden flex flex-col justify-between space-y-4";
+                cardEl.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center text-xl">
+                                    ${card.avatar}
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-slate-100 flex items-center gap-1.5 text-sm">Ты (${card.name})</h4>
+                                    <span class="inline-block bg-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-full text-slate-400 mt-0.5">
+                                        ${card.category}
+                                    </span>
+                                </div>
+                            </div>
+                            <span class="text-xs text-indigo-400 bg-indigo-950/60 px-2 py-1 rounded-full font-bold">Твоя карточка</span>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="bg-emerald-950/20 border border-emerald-900/30 rounded-xl p-2.5">
+                                <p class="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">💪 Твое умение:</p>
+                                <p class="text-xs text-slate-200 mt-0.5">${card.can_do}</p>
+                            </div>
+                            <div class="bg-indigo-950/20 border border-indigo-900/30 rounded-xl p-2.5">
+                                <p class="text-[10px] font-bold text-indigo-400 uppercase tracking-widest">🎯 Ищешь взамен:</p>
+                                <p class="text-xs text-slate-200 mt-0.5">${card.wants}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <span class="text-[10px] text-slate-500">Связь: <b>${card.contact}</b></span>
+                        <button onclick="deleteCard(${card.id}, event)" class="bg-rose-950/40 hover:bg-rose-900/60 text-rose-400 p-2 rounded-xl transition border border-rose-900/40">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(cardEl);
+            });
+            lucide.createIcons();
+        }
+
+        // ЛАЙКИ КАРТОЧЕК
+        function likeCard(id, event) {
+            event.stopPropagation();
+            const card = skillsDatabase.find(c => c.id === id);
+            if (card) {
+                card.likes++;
+                renderCards();
+                showToast(`Понравилось пользователю ${card.name}! ❤️`);
+            }
+        }
+
+        // УДАЛЕНИЕ КАРТОЧКИ
+        function deleteCard(id, event) {
+            event.stopPropagation();
+            skillsDatabase = skillsDatabase.filter(c => c.id !== id);
+            renderCards();
+            renderMyCards();
+            updateCountBadges();
+            showToast("Карточка успешно удалена.");
+        }
+
+        // ОБНОВЛЕНИЕ БЕЙДЖЕЙ И СЧЕТЧИКОВ
+        function updateCountBadges() {
+            const myCardsLength = skillsDatabase.filter(item => item.isCustom).length;
+            document.getElementById('myCardsCount').innerText = myCardsLength;
+        }
+
+        // ПОИСК И ФИЛЬТРЫ
+        function filterCategory(category) {
+            currentFilterCategory = category;
+            
+            // Смена активного класса кнопок
+            const buttons = document.querySelectorAll('.category-btn');
+            buttons.forEach(btn => {
+                if (btn.innerText.includes(category === 'all' ? 'Все подряд' : category)) {
+                    btn.className = "category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-indigo-600 text-white transition";
+                } else {
+                    btn.className = "category-btn px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap bg-slate-800 text-slate-400 hover:text-white transition";
+                }
+            });
+
+            renderCards();
+        }
+
+        function filterCards() {
+            currentSearchQuery = document.getElementById('searchInput').value;
+            renderCards();
+        }
+
+        // ИНТЕРАКТИВНЫЙ БАРТЕР / СИСТЕМА ЧАТОВ
+
+        // Инициация диалога при клике "Предложить бартер"
+        function startBarterProposal(cardId) {
+            const card = skillsDatabase.find(c => c.id === cardId);
+            if (!card) return;
+
+            // Проверяем, существует ли уже чат с этим пользователем
+            let chat = chatsDatabase.find(c => c.userId === card.id);
+            
+            if (!chat) {
+                // Создаем новый чат
+                chat = {
+                    id: 'chat_' + card.id,
+                    userId: card.id,
+                    userName: card.name,
+                    userAvatar: card.avatar,
+                    userSkill: card.can_do,
+                    userWants: card.wants,
+                    messages: [
+                        {
+                            sender: 'system',
+                            text: `Вы начали обсуждение бартера: ваш навык за услугу «${card.can_do}» от пользователя ${card.name}.`
+                        }
+                    ],
+                    botReplied: false
+                };
+                chatsDatabase.push(chat);
+            }
+
+            activeChatId = chat.id;
+            
+            // Переключаемся на вкладку "Чаты"
+            switchTab('chats');
+            
+            // Рендерим и сразу подсвечиваем активный чат
+            renderChatsList();
+            openChat(chat.id);
+
+            // Отправляем автоматическое приветственное предложение от лица игрока
+            sendAutomaticProposal(chat, card);
+        }
+
+        function sendAutomaticProposal(chat, card) {
+            // Если в чате только системное сообщение, автоматически отправляем запрос от лица игрока
+            if (chat.messages.length === 1) {
+                setTimeout(() => {
+                    const playerProposal = {
+                        sender: 'me',
+                        text: `Привет! 👋 Меня заинтересовало твое предложение: "${card.can_do}". Готов обменяться! Могу помочь тебе в ответ с твоей целью.`
+                    };
+                    chat.messages.push(playerProposal);
+                    renderActiveChat();
+
+                    // И симулируем ответ собеседника через 2 секунды
+                    triggerBotReply(chat);
+                }, 800);
+            }
+        }
+
+        function triggerBotReply(chat) {
+            if (chat.botReplied) return;
+
+            setTimeout(() => {
+                const answerText = botAnswers[chat.userId] || "Привет! Отличное предложение, давай договоримся о бартере. Напиши мне в телеграм, обсудим детали!";
+                chat.messages.push({
+                    sender: 'them',
+                    text: answerText
+                });
+                chat.botReplied = true;
+                renderActiveChat();
+                renderChatsList();
+
+                // Показываем красную точку на мобильных если чат не активен
+                const currentTab = document.getElementById('tabChatsContent').classList.contains('hidden');
+                if (currentTab) {
+                    document.getElementById('mobileChatBadge').classList.remove('hidden');
+                }
+                showToast(`Получено предложение по бартеру от ${chat.userName}! 💬`);
+            }, 2500);
+        }
+
+        // Рендер списка чатов
+        function renderChatsList() {
+            const list = document.getElementById('chatUsersList');
+            list.innerHTML = '';
+
+            if (chatsDatabase.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-6 text-xs text-slate-500">
+                        Нет активных чатов.<br>Предложите бартер кому-нибудь в ленте!
+                    </div>
+                `;
+                return;
+            }
+
+            chatsDatabase.forEach(chat => {
+                const lastMsg = chat.messages[chat.messages.length - 1];
+                const lastText = lastMsg ? lastMsg.text : 'Нет сообщений';
+                const isActive = chat.id === activeChatId;
+
+                const chatBtn = document.createElement('button');
+                chatBtn.onclick = () => openChat(chat.id);
+                chatBtn.className = `w-full text-left p-3 rounded-xl flex items-center gap-3 transition-colors ${isActive ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800/60 text-slate-300'}`;
+                
+                chatBtn.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-lg shrink-0">
+                        ${chat.userAvatar}
+                    </div>
+                    <div class="overflow-hidden w-full">
+                        <div class="flex justify-between items-baseline">
+                            <span class="font-bold text-sm block truncate">${chat.userName}</span>
+                            <span class="text-[9px] opacity-60">активен</span>
+                        </div>
+                        <p class="text-xs truncate ${isActive ? 'text-indigo-200' : 'text-slate-400'} mt-0.5">${lastText}</p>
+                    </div>
+                `;
+                list.appendChild(chatBtn);
+            });
+        }
+
+        // Открыть чат
+        function openChat(chatId) {
+            activeChatId = chatId;
+            renderChatsList();
+            renderActiveChat();
+
+            // Включаем форму отправки
+            document.getElementById('messageInput').disabled = false;
+            document.getElementById('sendMessageBtn').disabled = false;
+
+            // Убираем бейдж уведомлений с кнопки мобильного если все чаты просмотрены
+            document.getElementById('mobileChatBadge').classList.add('hidden');
+        }
+
+        // Рендерить сообщения текущего активного чата
+        function renderActiveChat() {
+            const container = document.getElementById('chatMessagesContainer');
+            container.innerHTML = '';
+
+            const chat = chatsDatabase.find(c => c.id === activeChatId);
+            if (!chat) return;
+
+            // Обновляем шапку чата
+            document.getElementById('chatHeaderName').innerText = chat.userName;
+            document.getElementById('chatHeaderStatus').innerText = `Готов к обмену навыками`;
+            document.getElementById('chatHeaderAvatar').innerText = chat.userAvatar;
+
+            chat.messages.forEach(msg => {
+                const isMe = msg.sender === 'me';
+                const isSystem = msg.sender === 'system';
+
+                const row = document.createElement('div');
+                row.className = isSystem ? "flex justify-center my-2" : `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+
+                if (isSystem) {
+                    row.innerHTML = `
+                        <div class="bg-slate-800/80 text-slate-400 text-[10px] px-3 py-1.5 rounded-lg max-w-sm text-center border border-slate-700/40">
+                            ${msg.text}
+                        </div>
+                    `;
+                } else {
+                    row.innerHTML = `
+                        <div class="max-w-[75%] rounded-2xl p-3.5 text-sm ${isMe ? 'bg-indigo-600 text-white rounded-tr-none' : 'bg-slate-800 text-slate-200 rounded-tl-none'}">
+                            <p class="leading-relaxed">${msg.text}</p>
+                        </div>
+                    `;
+                }
+                container.appendChild(row);
+            });
+
+            // Авто-скролл вниз
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Ручная отправка сообщения игроком
+        function handleSendMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text || !activeChatId) return;
+
+            const chat = chatsDatabase.find(c => c.id === activeChatId);
+            if (!chat) return;
+
+            // Добавляем сообщение игрока
+            chat.messages.push({
+                sender: 'me',
+                text: text
+            });
+
+            input.value = '';
+            renderActiveChat();
+            renderChatsList();
+
+            // Игровая симуляция (через пару секунд собеседник подмигнет или ответит вежливо)
+            setTimeout(() => {
+                chat.messages.push({
+                    sender: 'them',
+                    text: `Договорились! Давай перейдем для обмена деталями в Телеграм. Вот мой ник для связи. Жду сообщения! 😉`
+                });
+                renderActiveChat();
+                renderChatsList();
+            }, 1500);
+        }
+
+
+        // TOAST УВЕДОМЛЕНИЯ
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = "bg-slate-900 border border-slate-700 text-slate-200 text-xs font-semibold px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 animate-in slide-in-from-right duration-300";
+            toast.innerHTML = `
+                <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('animate-out', 'fade-out', 'duration-300');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
